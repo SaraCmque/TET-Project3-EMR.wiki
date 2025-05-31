@@ -221,6 +221,11 @@ If a cluster is being created, an item is inserted into the table with a TTL of 
 6. If free, creates **EMR cluster** and processes data.
 7. S3 auto-deletes old files with **lifecycle rules**.
 
+## 1.10. Result Files S3 Bucket
+![image](https://github.com/user-attachments/assets/f2b0cabf-7d9d-40e8-b956-ab4732e990c3)
+![image](https://github.com/user-attachments/assets/bd21f917-3ab4-4750-8aa8-b4eb4ab55705)
+
+
 # 2. Processing Layer Explanation
 
 # 3. Data Visualization Layer Explanation
