@@ -12,13 +12,56 @@ The Data Visualization Layer of our project provides access to analytical result
 - Amazon API Gateway: Provides REST endpoints to access Lambda.
 - Amazon S3: Stores the refined datasets used by Athena.
 
+## 🛠  Components Configuration:
+
+### Amazon Athena Configuration
+In Athena:
+1. Access the Athena query editor.
+2. Execute CREATE EXTERNAL TABLE statements to define external tables based on Parquet files stored in S3.
+3. Specify the target database (proyecto3_db), column definitions, file format (PARQUET), and the S3 location using the LOCATION clause.
+4. Use the table property 'parquet.compression'='SNAPPY' to define the compression format.
+5. Repeat the process for each table, such as:
+   - estadisticas_congestion
+   - estadisticas_globales
+   - correlaciones
+   - model_evaluation
+   - predictions_gbt
+   - predictions_rf
+   - test_data
+   - visualizaciones
+
+### AWS Lambda Configuration
+1. Create a Lambda function named, for example, project3-api-handler.
+2. Import the required libraries: boto3, json, and time.
+3. Instantiate the Athena client using boto3.client('athena').
+4. Define a dictionary that maps URL paths (e.g., /congestion-stats) to SQL queries (SELECT * FROM ...).
+5. Extract the request path from the incoming event object (event.get('path', '')) and validate it against the dictionary.
+6. If the path is valid, execute the corresponding Athena query using start_query_execution with:
+   - Database: proyecto3_db
+   - Result location: an S3 path (s3://.../athena-query-results/)
+7. Poll the query execution status (up to 30 seconds) until it reaches a terminal state (SUCCEEDED, FAILED, or CANCELLED).
+8. If the query is successful, retrieve the results using get_query_results.
+9. Parse the column names and rows, then return a JSON response containing the data and execution ID.
+10. Set response headers including Content-Type: application/json and Access-Control-Allow-Origin: *.
+
+**Lambda function source code:** [Download lambda_function.py](https://github.com/SaraCmque/TET-Project3-EMR/blob/11fec3146d44c30e30b38c901d3c9fb6460d7605/visualization/lambda/lambda_function.py)
+
+
+### API Gateway Configuration
+1. Create a new **REST API** named, for example, project3-api-handler.
+2. Create a deployment **stage** named production.
+3. Add a **Lambda authorizer** and link it to the project3-api-handler function.
+4. Create the required **resources (endpoints)** matching the Lambda paths (e.g., /congestion-stats, /correlations, etc.).
+5. For each resource, add a **GET** method and integrate it with the project3-api-handler Lambda function.
+6. **Enable CORS** (Cross-Origin Resource Sharing) for each method to allow requests from different origins
+
 ## 🚀 How It Works
 1. Data Preparation (outside the scope of this layer):
    - Spark jobs perform descriptive and advanced analytics using DataFrame pipelines.
    - Results are exported in Parquet format to s3://eafit-project-3-bucket/refined/....
 2. Table Registration in Athena:
    - External tables are created in Athena pointing to those S3 paths.
-   - Example table: _estadisticas_congestion_ from [visualization/athena/tables/congestion_statistics](visualization/athena/tables/congestion_statistics.json).
+   - Example table: _estadisticas_congestion_ from [visualization/athena/tables/congestion_statistics](https://github.com/SaraCmque/TET-Project3-EMR/blob/11fec3146d44c30e30b38c901d3c9fb6460d7605/visualization/athena/tables/congestion_statistics.json).
 3. Lambda Function (project3-api-handler):
    - Receives HTTP requests triggered by **API Gateway.**
    - Based on the route (/congestion-stats, /correlations, etc.), it:
@@ -34,12 +77,7 @@ The Data Visualization Layer of our project provides access to analytical result
 ## ⚙️ How to Run It
 
 ### Testing an Endpoint (Example: /congestion-stats)
-
-1. Deploy Lambda using AWS Console or CLI with the handler code.
-2. Configure API Gateway:
-   - Connect to the Lambda function.
-   - Add routes like /congestion-stats, /correlations, etc.
-3. Send a Request (e.g., using curl or Postman):
+1. Send a Request (e.g., using curl or Postman):
    ```bash
    curl https://<api-id>.execute-api.<region>.amazonaws.com/production/congestion-stats
    ```
