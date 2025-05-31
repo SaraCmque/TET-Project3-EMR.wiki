@@ -84,6 +84,9 @@ TBLPROPERTIES (
    - External tables are created in Athena pointing to those S3 paths.
    - Example table: _estadisticas_congestion_ from [visualization/athena/tables/congestion_statistics](https://github.com/SaraCmque/TET-Project3-EMR/blob/11fec3146d44c30e30b38c901d3c9fb6460d7605/visualization/athena/tables/congestion_statistics.json).
 3. Lambda Function (project3-api-handler):
+
+   ![image](https://github.com/user-attachments/assets/742a4e14-da4f-4a25-a505-24b27cf3f100)
+
    - Receives HTTP requests triggered by **API Gateway.**
    - Based on the route (/congestion-stats, /correlations, etc.), it:
       - Maps the path to a specific Athena SQL query.
@@ -102,6 +105,8 @@ TBLPROPERTIES (
    ```bash
    curl https://<api-id>.execute-api.<region>.amazonaws.com/production/congestion-stats
    ```
+   > Replace `<api-id>` and `<region>` with your actual API Gateway ID and AWS region.
+
 4. Expected JSON response:
    ```json
    {"data": [{"congestion_level_num": "1", "days_count": "20", "avg_incidents": "6.3", "avg_temp": "25.73", "avg_precip": "2.32"}, {"congestion_level_num": "2", "days_count": "137", "avg_incidents": "12.357664233576642", "avg_temp": "25.13576642335768", "avg_precip": "5.966423357664232"}, {"congestion_level_num": "3", "days_count": "208", "avg_incidents": "17.47596153846154", "avg_temp": "25.117307692307705", "avg_precip": "7.20528846153846"}], "query_execution_id": "b200c4e5-9ef0-46b0-ac9b-36ea541c0639"}
