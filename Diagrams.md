@@ -2,6 +2,17 @@
 
 This document provides an overview of the architecture for our AWS project, highlighting the various components and their interactions.
 
+
+<div align="center">
+
+![TELEMATICA - PROJECT #3(1)](https://github.com/user-attachments/assets/d3e52082-6b9c-4b51-88c0-05f4f2229f22)
+
+[You can find the architectural diagram here (looking for the project #3 frame)](https://miro.com/welcomeonboard/RFdVTWhDeTNqUnJ4UWVBMlNEbDFDOEQ5UjZCcWNPekRrbDBjNzdGSGUyMVhDaFVFWmdBSDljSG9OenhDT1MwTjhOdU9keSsvZmxVRFJwOHA3TVF1TzVpTnZaSUF6Y1JLYUFaMktYMlh4cGhUbGFENjJXZmN1blpVN09sNTA0VnNhWWluRVAxeXRuUUgwWDl3Mk1qRGVRPT0hdjE=?share_link_id=149049422383)
+
+
+</div>
+
+
 ## **Components Overview**
 
 - **Amazon S3 Bucket**
