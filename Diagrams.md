@@ -1,5 +1,3 @@
-# AWS Architecture Diagram Description
-
 This document provides an overview of the architecture for our AWS project, highlighting the various components and their interactions.
 
 
