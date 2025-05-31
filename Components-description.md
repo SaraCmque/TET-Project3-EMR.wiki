@@ -297,7 +297,7 @@ TBLPROPERTIES (
 5. For each resource, add a **GET** method and integrate it with the project3-api-handler Lambda function.
 6. **Enable CORS** (Cross-Origin Resource Sharing) for each method to allow requests from different origins
 
-## 3.3. 🚀 How It Works
+## 3.3. How It Works
 1. Data Preparation (outside the scope of this layer):
    - Spark jobs perform descriptive and advanced analytics using DataFrame pipelines.
    - Results are exported in Parquet format to s3://eafit-project-3-bucket/refined/....
@@ -319,7 +319,7 @@ TBLPROPERTIES (
    - Each path corresponds to an endpoint (e.g., GET /correlations).
    - Response from Lambda is returned to the client.
 
-## 3.4. ⚙️ How to Run It
+## 3.4. How to Run It
 
 ### 3.4.1. Testing an Endpoint (Example: /congestion-stats)
 1. Send a Request (e.g., using curl or Postman):
