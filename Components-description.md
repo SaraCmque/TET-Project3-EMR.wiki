@@ -30,6 +30,27 @@ In Athena:
    - test_data
    - visualizaciones
 
+Here is an Query example (creating table ```estadisticas_congestion```:
+```sql
+CREATE EXTERNAL TABLE proyecto3_db.estadisticas_congestion (
+  congestion_level_num INT,
+  days_count BIGINT,
+  avg_incidents DOUBLE,
+  avg_temp DOUBLE,
+  avg_precip DOUBLE
+)
+STORED AS PARQUET
+LOCATION 's3://eafit-project-3-bucket/refined/descriptive_stats/congestion_stats/'
+TBLPROPERTIES (
+  'parquet.compression'='SNAPPY'
+);
+```
+> **Note:**  
+> This table references a Parquet file generated from a Spark SQL query that grouped incident data by congestion level.  
+> It includes the number of days, average incidents, temperature, and precipitation for each level.  
+> The resulting dataset was saved in the S3 path used in the `CREATE EXTERNAL TABLE` statement.
+
+
 ### AWS Lambda Configuration
 1. Create a Lambda function named, for example, project3-api-handler.
 2. Import the required libraries: boto3, json, and time.
@@ -82,6 +103,6 @@ In Athena:
    curl https://<api-id>.execute-api.<region>.amazonaws.com/production/congestion-stats
    ```
 4. Expected JSON response:
-   ```bash
+   ```json
    {"data": [{"congestion_level_num": "1", "days_count": "20", "avg_incidents": "6.3", "avg_temp": "25.73", "avg_precip": "2.32"}, {"congestion_level_num": "2", "days_count": "137", "avg_incidents": "12.357664233576642", "avg_temp": "25.13576642335768", "avg_precip": "5.966423357664232"}, {"congestion_level_num": "3", "days_count": "208", "avg_incidents": "17.47596153846154", "avg_temp": "25.117307692307705", "avg_precip": "7.20528846153846"}], "query_execution_id": "b200c4e5-9ef0-46b0-ac9b-36ea541c0639"}
    ```
