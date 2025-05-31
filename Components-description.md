@@ -1,4 +1,208 @@
 # 1. Ingest Layer Explanation
+This document outlines the ingestion process of our climate and traffic data pipeline. It describes the configuration steps, AWS components used, and the flow from data ingestion to triggering downstream processing.
+
+## 1.1. AWS Services Used
+
+- **AWS EventBridge**
+- **AWS Lambda**
+- **Amazon S3**
+- **Amazon RDS (MySQL)**
+- **Amazon DynamoDB**
+
+## 1.2. EventBridge Cron Trigger
+
+To automate the ingestion process, we set up an **Amazon EventBridge** rule that runs a Lambda function at a scheduled time.
+
+### 1.2.1. JSON Configuration
+{
+    "Name": "test-rule",
+    "Arn": "arn:aws:events:us-east-1:307291231597:rule/test-rule",
+    "ScheduleExpression": "cron(48 18 * * ? *)",
+    "State": "ENABLED",
+    "EventBusName": "default",
+    "CreatedBy": "307291231597"
+}
+
+**Explanation:**
+- `"ScheduleExpression"`: Runs every day at 18:48 UTC.
+- `"State"`: Rule is enabled.
+- `"EventBusName"`: Uses the default EventBridge bus.
+
+### 1.2.2. Target Lambda
+{
+    "Targets": [
+        {
+            "Id": "6d055w00q28im0a1iz",
+            "Arn": "arn:aws:lambda:us-east-1:307291231597:function:function-example"
+        }
+    ]
+}
+
+## 1.3. Lambda for Data Ingestion
+
+The Lambda function defined above ingests data from:
+- **Open-Meteo API (weather)**
+- **Relational database (traffic data)**
+
+It uploads the data to the S3 bucket under the `raw/` folder.
+
+📎 Lambda Code: [GitHub - lambda_function.py](https://github.com/SaraCmque/TET-Project3-EMR/blob/main/ingest-storage/lambda/lambda_function.py)
+
+## 1.4. RDS - Relational Data
+
+We use Amazon RDS (MySQL) to store traffic data before ingestion. 365 days of historical data were loaded.
+
+### Configuration Summary
+{
+    "DBInstanceIdentifier": "climate-db",
+    "Engine": "mysql",
+    "DBInstanceClass": "db.t4g.micro",
+    "AllocatedStorage": 20,
+    "PubliclyAccessible": true,
+    "Endpoint": {
+        "Address": "climate-db.c2hyrnbdeokg.us-east-1.rds.amazonaws.com",
+        "Port": 3306
+    },
+    "MultiAZ": false,
+    "EngineVersion": "8.0.41"
+}
+
+## 1.5. Amazon S3 - Storage Layer
+
+Our centralized S3 bucket (`eafit-project-3-bucket`) holds project data in these folders:
+- `raw/`
+- `trusted/`
+- `refined/`
+- `scripts/`
+
+### 1.5.1. Bucket Policies
+{
+    "Statement": [
+        {
+            "Sid": "AllowAllLambdaPutObject",
+            "Effect": "Allow",
+            "Action": "s3:PutObject",
+            "Resource": "arn:aws:s3:::eafit-project-3-bucket/*"
+        },
+        {
+            "Sid": "AllowDeleteObjects",
+            "Effect": "Allow",
+            "Action": ["s3:DeleteObject", "s3:AbortMultipartUpload"],
+            "Resource": "arn:aws:s3:::eafit-project-3-bucket/*"
+        },
+        {
+            "Sid": "AllowPublicRead",
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "arn:aws:s3:::eafit-project-3-bucket/*"
+        },
+        {
+            "Sid": "AllowListBucket",
+            "Effect": "Allow",
+            "Action": "s3:ListBucket",
+            "Resource": "arn:aws:s3:::eafit-project-3-bucket"
+        }
+    ]
+}
+
+### 1.5.2. Server-Side Encryption
+{
+    "ServerSideEncryptionConfiguration": {
+        "Rules": [
+            {
+                "ApplyServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "AES256"
+                },
+                "BucketKeyEnabled": true
+            }
+        ]
+    }
+}
+
+---
+
+## 1.6. S3 Trigger for EMR Processing
+
+An event notification is configured on the S3 bucket to trigger a **processing Lambda** when a new file is added under the `raw/` folder.
+
+{
+    "LambdaFunctionConfigurations": [
+        {
+            "Id": "f6fba20a-2e7f-4798-9cce-15675689a0ea",
+            "LambdaFunctionArn": "arn:aws:lambda:us-east-1:307291231597:function:lambda-project3",
+            "Events": ["s3:ObjectCreated:*"],
+            "Filter": {
+                "Key": {
+                    "FilterRules": [
+                        {
+                            "Name": "Prefix",
+                            "Value": "raw/"
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}
+
+## 1.7. S3 Lifecycle Policy
+
+To ensure daily automatic reprocessing, a **lifecycle rule** deletes files from `raw/`, `trusted/`, and `refined/` folders after 1 day.
+
+{
+    "Rules": [
+        {
+            "ID": "DeleteRawObjects",
+            "Expiration": { "Days": 1 },
+            "Filter": { "Prefix": "raw/" },
+            "Status": "Enabled"
+        },
+        {
+            "ID": "DeleteTrustedObjects",
+            "Expiration": { "Days": 1 },
+            "Filter": { "Prefix": "trusted/" },
+            "Status": "Enabled"
+        },
+        {
+            "ID": "DeleteRefinedObjects",
+            "Expiration": { "Days": 1 },
+            "Filter": { "Prefix": "refined/" },
+            "Status": "Enabled"
+        }
+    ]
+}
+
+## 1.8. DynamoDB Cluster Lock
+
+To avoid multiple EMR clusters being created from multiple S3 uploads, we use a **DynamoDB lock**.
+
+### 1.8.1. Table Configuration
+{
+    "TableName": "EmrClusterLock",
+    "KeySchema": [
+        { "AttributeName": "LockId", "KeyType": "HASH" }
+    ],
+    "AttributeDefinitions": [
+        { "AttributeName": "LockId", "AttributeType": "S" }
+    ],
+    "TimeToLiveDescription": {
+        "AttributeName": "ExpiresAt",
+        "TimeToLiveStatus": "ENABLED"
+    }
+}
+
+**Logic:**  
+If a cluster is being created, an item is inserted into the table with a TTL of 2 minutes. The next trigger will skip execution until the lock expires.
+
+## 1.9. Summary of Flow
+
+1. **EventBridge** triggers a Lambda daily.
+2. Lambda **fetches API + RDS** data.
+3. Uploads to S3 under `raw/`.
+4. S3 triggers the **processing Lambda**.
+5. Lambda checks **DynamoDB lock**.
+6. If free, creates **EMR cluster** and processes data.
+7. S3 auto-deletes old files with **lifecycle rules**.
 
 # 2. Processing Layer Explanation
 
