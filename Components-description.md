@@ -57,6 +57,9 @@ It uploads the data to the S3 bucket under the `raw/` folder.
 
 We use Amazon RDS (MySQL) to store traffic data before ingestion. 365 days of historical data were loaded.
 
+![image](https://github.com/user-attachments/assets/24bb8a0b-e136-4434-beef-e8d6f841d68e)
+
+
 ### 1.4.1. Configuration Summary
 ``` bash
 {
