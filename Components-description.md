@@ -227,15 +227,15 @@ If a cluster is being created, an item is inserted into the table with a TTL of 
 
 The Data Visualization Layer of our project provides access to analytical results generated from combined datasets (API data and relational database) using Spark (SparkSQL and SparkML). These results are stored in Amazon S3 (Refined Zone) in Parquet format and can be queried using Amazon Athena and API Gateway.
 
-## 🛠 Components Used:
+## 3.1. Components Used:
 - Amazon Athena: Executes SQL queries directly on data stored in S3.
 - AWS Lambda: Serves as an API handler to trigger Athena queries.
 - Amazon API Gateway: Provides REST endpoints to access Lambda.
 - Amazon S3: Stores the refined datasets used by Athena.
 
-## 🛠  Components Configuration:
+## 3.2. Components Configuration:
 
-### Amazon Athena Configuration
+### 3.2.1. Amazon Athena Configuration
 In Athena:
 1. Access the Athena query editor.
 2. Execute CREATE EXTERNAL TABLE statements to define external tables based on Parquet files stored in S3.
@@ -272,7 +272,7 @@ TBLPROPERTIES (
 > The resulting dataset was saved in the S3 path used in the `CREATE EXTERNAL TABLE` statement.
 
 
-### AWS Lambda Configuration
+### 3.2.2. AWS Lambda Configuration
 1. Create a Lambda function named, for example, project3-api-handler.
 2. Import the required libraries: boto3, json, and time.
 3. Instantiate the Athena client using boto3.client('athena').
@@ -289,7 +289,7 @@ TBLPROPERTIES (
 **Lambda function source code:** [Download lambda_function.py](https://github.com/SaraCmque/TET-Project3-EMR/blob/11fec3146d44c30e30b38c901d3c9fb6460d7605/visualization/lambda/lambda_function.py)
 
 
-### API Gateway Configuration
+### 3.2.3. API Gateway Configuration
 1. Create a new **REST API** named, for example, project3-api-handler.
 2. Create a deployment **stage** named production.
 3. Add a **Lambda authorizer** and link it to the project3-api-handler function.
@@ -297,7 +297,7 @@ TBLPROPERTIES (
 5. For each resource, add a **GET** method and integrate it with the project3-api-handler Lambda function.
 6. **Enable CORS** (Cross-Origin Resource Sharing) for each method to allow requests from different origins
 
-## 🚀 How It Works
+## 3.3. 🚀 How It Works
 1. Data Preparation (outside the scope of this layer):
    - Spark jobs perform descriptive and advanced analytics using DataFrame pipelines.
    - Results are exported in Parquet format to s3://eafit-project-3-bucket/refined/....
@@ -319,9 +319,9 @@ TBLPROPERTIES (
    - Each path corresponds to an endpoint (e.g., GET /correlations).
    - Response from Lambda is returned to the client.
 
-## ⚙️ How to Run It
+## 3.4. ⚙️ How to Run It
 
-### Testing an Endpoint (Example: /congestion-stats)
+### 3.4.1. Testing an Endpoint (Example: /congestion-stats)
 1. Send a Request (e.g., using curl or Postman):
    ```bash
    curl https://<api-id>.execute-api.<region>.amazonaws.com/production/congestion-stats
