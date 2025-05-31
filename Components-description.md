@@ -14,6 +14,8 @@ This document outlines the ingestion process of our climate and traffic data pip
 To automate the ingestion process, we set up an **Amazon EventBridge** rule that runs a Lambda function at a scheduled time.
 
 ### 1.2.1. JSON Configuration
+
+``` bash
 {
     "Name": "test-rule",
     "Arn": "arn:aws:events:us-east-1:307291231597:rule/test-rule",
@@ -22,6 +24,7 @@ To automate the ingestion process, we set up an **Amazon EventBridge** rule that
     "EventBusName": "default",
     "CreatedBy": "307291231597"
 }
+```
 
 **Explanation:**
 - `"ScheduleExpression"`: Runs every day at 18:48 UTC.
@@ -29,6 +32,7 @@ To automate the ingestion process, we set up an **Amazon EventBridge** rule that
 - `"EventBusName"`: Uses the default EventBridge bus.
 
 ### 1.2.2. Target Lambda
+``` bash
 {
     "Targets": [
         {
@@ -37,6 +41,7 @@ To automate the ingestion process, we set up an **Amazon EventBridge** rule that
         }
     ]
 }
+```
 
 ## 1.3. Lambda for Data Ingestion
 
@@ -52,7 +57,8 @@ It uploads the data to the S3 bucket under the `raw/` folder.
 
 We use Amazon RDS (MySQL) to store traffic data before ingestion. 365 days of historical data were loaded.
 
-### Configuration Summary
+### 1.4.1. Configuration Summary
+``` bash
 {
     "DBInstanceIdentifier": "climate-db",
     "Engine": "mysql",
@@ -66,6 +72,7 @@ We use Amazon RDS (MySQL) to store traffic data before ingestion. 365 days of hi
     "MultiAZ": false,
     "EngineVersion": "8.0.41"
 }
+```
 
 ## 1.5. Amazon S3 - Storage Layer
 
@@ -76,6 +83,7 @@ Our centralized S3 bucket (`eafit-project-3-bucket`) holds project data in these
 - `scripts/`
 
 ### 1.5.1. Bucket Policies
+``` bash
 {
     "Statement": [
         {
@@ -104,8 +112,10 @@ Our centralized S3 bucket (`eafit-project-3-bucket`) holds project data in these
         }
     ]
 }
+```
 
 ### 1.5.2. Server-Side Encryption
+``` bash
 {
     "ServerSideEncryptionConfiguration": {
         "Rules": [
@@ -118,13 +128,13 @@ Our centralized S3 bucket (`eafit-project-3-bucket`) holds project data in these
         ]
     }
 }
-
----
+```
 
 ## 1.6. S3 Trigger for EMR Processing
 
 An event notification is configured on the S3 bucket to trigger a **processing Lambda** when a new file is added under the `raw/` folder.
 
+``` bash
 {
     "LambdaFunctionConfigurations": [
         {
@@ -144,11 +154,13 @@ An event notification is configured on the S3 bucket to trigger a **processing L
         }
     ]
 }
+```
 
 ## 1.7. S3 Lifecycle Policy
 
 To ensure daily automatic reprocessing, a **lifecycle rule** deletes files from `raw/`, `trusted/`, and `refined/` folders after 1 day.
 
+``` bash
 {
     "Rules": [
         {
@@ -172,11 +184,15 @@ To ensure daily automatic reprocessing, a **lifecycle rule** deletes files from 
     ]
 }
 
+```
+
 ## 1.8. DynamoDB Cluster Lock
 
 To avoid multiple EMR clusters being created from multiple S3 uploads, we use a **DynamoDB lock**.
 
 ### 1.8.1. Table Configuration
+
+``` bash
 {
     "TableName": "EmrClusterLock",
     "KeySchema": [
@@ -190,6 +206,7 @@ To avoid multiple EMR clusters being created from multiple S3 uploads, we use a 
         "TimeToLiveStatus": "ENABLED"
     }
 }
+```
 
 **Logic:**  
 If a cluster is being created, an item is inserted into the table with a TTL of 2 minutes. The next trigger will skip execution until the lock expires.
