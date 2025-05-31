@@ -1,5 +1,6 @@
 This document provides an overview of the architecture for our AWS project, highlighting the various components and their interactions.
 
+## 1. **Architectural Diagram Image**
 
 <div align="center">
 
@@ -11,7 +12,7 @@ This document provides an overview of the architecture for our AWS project, high
 </div>
 
 
-## 1. **Components Overview**
+## 2. **Components Overview**
 
 - **Amazon S3 Bucket**
   - Serves as a storage solution for raw, trusted, and refined data. Data is stored using CSV format for traffic and JSON format for climate. Files are organized hierarchically in folders by processing stage and date: `raw/`, `trusted/`, and `refined/`.
@@ -54,24 +55,24 @@ This document provides an overview of the architecture for our AWS project, high
   - Performs ad-hoc queries over data stored in the refined folder in S3.
   - Used by Lambda #3 to fulfill API data requests.
 
-## 2. **Workflow Overview**
+## 3. **Workflow Overview**
 
-### 2.1. **Data Ingestion**
+### 3.1. **Data Ingestion**
 - Daily traffic and weather data are collected by Lambda #1 using EventBridge and stored in S3 (raw folder).
 
-### 2.2. **Data Processing**
+### 3.2. **Data Processing**
 - When new data appears in the raw folder:
   - Lambda #2 checks with DynamoDB if EMR is already running.
   - If not, it starts EMR and processes data into trusted and refined datasets.
 
-### 2.3. **Refined Data Subsets**
+### 3.3. **Refined Data Subsets**
 - trueted folder have the joined data (relation between API data and relational dabatase data)
 - refined data is further split into:
   - Descriptive stats
   - Machine learning model data
   - Visualization-ready data
 
-### 2.4. **User Interaction**
+### 3.4. **User Interaction**
 - Users or front-end applications make GET requests via the API Gateway using the following endpoints:
   - `/congestion-stats`
   - `/global-stats`
