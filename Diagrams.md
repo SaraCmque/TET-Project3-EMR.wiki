@@ -75,12 +75,14 @@ This document provides an overview of the architecture for our AWS project, high
 
 ### **User Interaction**
 - Users or front-end applications make GET requests via the API Gateway using the following endpoints:
-  - `/congestion-stats`: Returns traffic congestion metrics.
-  - `/visualizations`: Returns chart-ready data.
-  - `/descriptive-stats`: Provides statistical summaries.
-  - `/model-evaluation`: Returns machine learning model data.
-  - `/predictions-gbt`: Generates predictions from a specific topic.
-  - `/predictions-rf`:Generates predictions from a specific topic.
+  - `/congestion-stats`
+  - `/global-stats`
+  - `/correlations`
+  - `/visualizations`
+  - `/test-data`
+  - `/model-evaluation`
+  - `/predictions-gbt`
+  - `/predictions-rf`
 
 - The request is routed to Lambda #3, which queries Athena and returns the results as a JSON response.
 
