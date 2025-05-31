@@ -1,8 +1,8 @@
-# Ingesta
+# 1. Ingest Layer Explanation
 
-# Procesamiento
+# 2. Processing Layer Explanation
 
-# Data Visualization Layer Explanation
+# 3. Data Visualization Layer Explanation
 
 The Data Visualization Layer of our project provides access to analytical results generated from combined datasets (API data and relational database) using Spark (SparkSQL and SparkML). These results are stored in Amazon S3 (Refined Zone) in Parquet format and can be queried using Amazon Athena and API Gateway.
 
