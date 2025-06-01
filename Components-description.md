@@ -15,7 +15,7 @@ To automate the ingestion process, we set up an **Amazon EventBridge** rule that
 
 ### 1.2.1. JSON Configuration
 
-``` bash
+``` json
 {
     "Name": "test-rule",
     "Arn": "arn:aws:events:us-east-1:307291231597:rule/test-rule",
