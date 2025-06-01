@@ -230,7 +230,7 @@ If a cluster is being created, an item is inserted into the table with a TTL of 
 
 
 # 2. Processing Layer Explanation
-The Data Processing Layer of our project begins by ingesting raw data from the raw/ folder in the S3 bucket. This data is then cleaned, normalized, and transformed into a reliable, structured DataFrame, which is stored in the trusted/ folder. Once the data is trusted, an exploratory data analysis (EDA) is performed to better understand the variables and patterns within the dataset. The results of this analysis are saved in the refined/ folder, making them readily available for visualization and reporting.
+The Data Processing Layer of our project begins by ingesting raw data from the `raw/` folder in the S3 bucket. This data is then cleaned, normalized, and transformed into a reliable, structured DataFrame, which is stored in the `trusted/` folder. Once the data is trusted, an exploratory data analysis (EDA) is performed to better understand the variables and patterns within the dataset. The results of this analysis are saved in the `refined/` folder, making them readily available for visualization and reporting.
 
 In addition, this layer performs advanced analytics by developing predictive models using regression techniques to estimate the target variable—the number of accidents per day. These models are then applied to additional datasets generated within the pipeline to support forecasting.
 
@@ -253,7 +253,7 @@ In addition, this layer performs advanced analytics by developing predictive mod
 ## 2.2. Steps Description:
 
 ### 2.2.1. Lambda and Trigger Configuration:
-To automate the data processing pipeline, we created an AWS Lambda function named lambda-project3, which is triggered whenever a new file is uploaded to the raw/ folder of the eafit-project-3-bucket S3 bucket. The trigger is set up to detect S3 PUT events and initiates the EMR cluster execution only if another job is not already in progress. This is managed using a DynamoDB table (EmrClusterLock) that acts as a simple locking mechanism to prevent multiple concurrent EMR jobs. Once a valid file is detected and the lock is acquired, the Lambda function launches an EMR cluster with predefined steps for data transformation, analysis, and modeling.
+To automate the data processing pipeline, we created an AWS Lambda function named `lambda-project3`, which is triggered whenever a new file is uploaded to the `raw/` folder of the eafit-project-3-bucket S3 bucket. The trigger is set up to detect S3 PUT events and initiates the EMR cluster execution only if another job is not already in progress. This is managed using a DynamoDB table (EmrClusterLock) that acts as a simple locking mechanism to prevent multiple concurrent EMR jobs. Once a valid file is detected and the lock is acquired, the Lambda function launches an EMR cluster with predefined steps for data transformation, analysis, and modeling.
 
 
 <img src="https://github.com/user-attachments/assets/02c0c07f-bdde-424a-8a27-c1dfd61db9b8" alt="image" height="300"/>
@@ -262,9 +262,9 @@ To automate the data processing pipeline, we created an AWS Lambda function name
 
 
 ### 2.2.2. ETL Processing:
-To prepare the data stored in the raw/ folder for analysis, we implement an ETL process using PySpark. This process begins by extracting the climate and the traffic incident data. The climate data is nested, so we normalize it by exploding the relevant arrays to obtain a flat, structured format containing the daily maximum temperature and precipitation. In parallel, we clean and cast fields in the traffic dataset, such as converting the incident date to a standard date format. Once both datasets are processed, we join them on the date column and encode categorical fields like congestion level into numeric values. The resulting unified and cleaned DataFrame is then saved in Parquet format to the trusted/ folder in S3, forming a reliable foundation for subsequent analysis and modeling.
+To prepare the data stored in the `raw/` folder for analysis, we implement an ETL process using PySpark. This process begins by extracting the climate and the traffic incident data. The climate data is nested, so we normalize it by exploding the relevant arrays to obtain a flat, structured format containing the daily maximum temperature and precipitation. In parallel, we clean and cast fields in the traffic dataset, such as converting the incident date to a standard date format. Once both datasets are processed, we join them on the date column and encode categorical fields like congestion level into numeric values. The resulting unified and cleaned DataFrame is then saved in Parquet format to the `trusted/` folder in S3, forming a reliable foundation for subsequent analysis and modeling.
 
-To execute this transformation, we created a PySpark script called transform_to_trusted.py, stored in the scripts/ folder of our S3 bucket. This script is executed as a step in the EMR cluster from a Lambda function, using the following configuration:
+To execute this transformation, we created a PySpark script called `transform_to_trusted.py`, stored in the `scripts/` folder of our S3 bucket. This script is executed as a step in the EMR cluster from a Lambda function, using the following configuration:
 
 ```bash
 Steps = [
@@ -286,7 +286,7 @@ This ensures the ETL logic is executed automatically as part of the cluster life
 
 ### 2.2.3. Analysis Requirements Configuration:
 
-To execute certain parts of the analysis, we need specific Python libraries to be available on the EMR cluster nodes. To ensure these dependencies are installed automatically, we store a bootstrap script called install.sh in the scripts/ folder of our S3 bucket. This script is executed during cluster startup to prepare the environment.
+To execute certain parts of the analysis, we need specific Python libraries to be available on the EMR cluster nodes. To ensure these dependencies are installed automatically, we store a bootstrap script called `install.sh` in the `scripts/` folder of our S3 bucket. This script is executed during cluster startup to prepare the environment.
 
 ``` bash
 #!/bin/bash
@@ -313,7 +313,7 @@ BootstrapActions=[
 ],
 ```
 ### 2.2.4. Exploratory Data Analysis:
-The analysis step, implemented in the analysis.py script stored in the scripts/ folder of the S3 bucket, performs descriptive analytics and visual exploration on the trusted dataset. It begins by reading the joined Parquet data from trusted/joined_data/ using Spark, computes global statistics (min, max, mean, standard deviation) for reported incidents, temperature, and precipitation, and generates segmented statistics by congestion level. It also calculates Pearson correlations between incidents and climate/congestion variables, saving all results in Parquet format to refined/descriptive_stats/ for querying via Athena. To complement these insights visually, the script converts the Spark DataFrame to Pandas and generates plots (bar charts and heatmaps) using Seaborn and Matplotlib, storing them as PNGs in refined/visualizations/. Metadata for each visualization—covering dimensions, variables, parameters, and S3 paths—is registered in refined/visualizations_metadata/ as Parquet files. To operationalize this step, it was added to the EMR pipeline through a new Lambda step configuration
+The analysis step, implemented in the `analysis.py` script stored in the `scripts/` folder of the S3 bucket, performs descriptive analytics and visual exploration on the trusted dataset. It begins by reading the joined Parquet data from `trusted/joined_data/` using Spark, computes global statistics (min, max, mean, standard deviation) for reported incidents, temperature, and precipitation, and generates segmented statistics by congestion level. It also calculates Pearson correlations between incidents and climate/congestion variables, saving all results in Parquet format to `refined/descriptive_stats/` for querying via Athena. To complement these insights visually, the script converts the Spark DataFrame to Pandas and generates plots (bar charts and heatmaps) using Seaborn and Matplotlib, storing them as PNGs in `refined/visualizations/`. Metadata for each visualization—covering dimensions, variables, parameters, and S3 paths—is registered in `refined/visualizations_metadata/` as Parquet files. To operationalize this step, it was added to the EMR pipeline through a new Lambda step configuration
 ```bash
 {
     'Name': 'DataAnalysis',
@@ -332,7 +332,7 @@ The analysis step, implemented in the analysis.py script stored in the scripts/ 
 
 
 ### 2.2.5. Regression Model:
-In the final step of the workflow, we used SparkML Pipelines to train and evaluate machine learning models. This step was defined in a script named model.py, located in the scripts/ folder of the S3 bucket. The step to execute it was added to the cluster creation flow via the AWS Lambda function.
+In the final step of the workflow, we used SparkML Pipelines to train and evaluate machine learning models. This step was defined in a script named `model.py`, located in the `scripts/` folder of the S3 bucket. The step to execute it was added to the cluster creation flow via the AWS Lambda function.
 ```bash
 {
     'Name': 'RegressionModels',
@@ -356,14 +356,13 @@ After splitting the data into training and test sets, both models are trained an
 ## 2.3. Expected Results
 The Processing Layer generates key outputs stored in the S3 bucket and available for download in the project repository:
 
-- **Trusted Data:** Cleaned and transformed dataset combining climate and traffic data, stored in the trusted/ folder.
-- **Exploratory Data Analysis (EDA):** Descriptive statistics, visualizations, and metadata saved under refined/.
+- **Trusted Data:** Cleaned and transformed dataset combining climate and traffic data, stored in the `trusted/` folder.
+- **Exploratory Data Analysis (EDA):** Descriptive statistics, visualizations, and metadata saved under `refined/`.
 - **Synthetic Test Data:** Simulated 60-day dataset for Medellín used for model validation.
 - **Model Evaluation:** Performance metrics and validation reports for Random Forest and Gradient Boosted Trees models.
 - **Model Predictions:** Forecasted accident counts generated by both regression models.
 
-All results are downloadable at:  
-[Processing Results](https://github.com/SaraCmque/TET-Project3-EMR/tree/main/processing/result)
+All results are downloadable at: [Processing Results](https://github.com/SaraCmque/TET-Project3-EMR/tree/main/processing/result)
 
 # 3. Data Visualization Layer Explanation
 
